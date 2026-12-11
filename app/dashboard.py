@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import urllib.request
 import plotly.graph_objects as go
 import streamlit as st
 from dotenv import load_dotenv
@@ -53,6 +54,7 @@ client = (
 )
 
 STOCKS_PATH = PROJECT_ROOT / "data" / "raw" / "sp500_stocks.csv"
+HF_DATASET_URL = "https://huggingface.co/datasets/sandhyasatish/sp500-stock-history/resolve/main/sp500_stocks.csv"
 
 
 # =========================================================
@@ -77,9 +79,18 @@ def load_selected_stock_history(symbol):
     symbol = str(symbol).strip().upper()
 
     if not STOCKS_PATH.exists():
-        raise FileNotFoundError(
-            f"Historical stock dataset not found: {STOCKS_PATH}"
-        )
+        STOCKS_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+        with st.spinner("Downloading historical stock dataset..."):
+            try:
+                urllib.request.urlretrieve(
+                    HF_DATASET_URL,
+                    STOCKS_PATH
+                )
+            except Exception as e:
+                raise RuntimeError(
+                    f"Could not download historical dataset: {e}"
+                )
 
     required_columns = [
         "date", "open", "high", "low", "close", "volume", "symbol"
@@ -152,7 +163,20 @@ def money(value):
 
 @st.cache_data(show_spinner="Analyzing historical data for all companies...")
 def load_all_company_summary():
-    
+    if not STOCKS_PATH.exists():
+        STOCKS_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+        with st.spinner("Downloading historical stock dataset..."):
+            try:
+                urllib.request.urlretrieve(
+                    HF_DATASET_URL,
+                    STOCKS_PATH
+                )
+            except Exception as e:
+                raise RuntimeError(
+                    f"Could not download historical dataset: {e}"
+                )
+
     required_columns = [
         "date", "high", "low", "close", "volume", "symbol"
     ]
