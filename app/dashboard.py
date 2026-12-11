@@ -42,7 +42,13 @@ st.set_page_config(
 
 load_dotenv(PROJECT_ROOT / ".env")
 
-nvidia_api_key = os.getenv("NVIDIA_API_KEY")
+try:
+    nvidia_api_key = st.secrets.get(
+        "NVIDIA_API_KEY",
+        os.getenv("NVIDIA_API_KEY")
+    )
+except Exception:
+    nvidia_api_key = os.getenv("NVIDIA_API_KEY")
 
 client = (
     OpenAI(
