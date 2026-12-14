@@ -557,6 +557,74 @@ def get_copilot_answer(question, company_name, symbol, df):
                 "The machine learning model could not generate "
                 f"a prediction for {symbol}. Error: {exc}"
             )
+            # =====================================================
+    # COMPANY-TO-COMPANY COMPARISON
+    # =====================================================
+
+    question_lower = question.lower()
+
+    comparison_requested = (
+        "compare" in question_lower
+        or "versus" in question_lower
+        or " vs " in question_lower
+    )
+
+    comparison_companies = {
+        "AAPL": ["aapl", "apple"],
+        "NVDA": ["nvda", "nvidia"],
+    }
+
+    mentioned_symbols = [
+        ticker
+        for ticker, names in comparison_companies.items()
+        if any(name in question_lower for name in names)
+    ]
+
+    if comparison_requested and len(mentioned_symbols) >= 2:
+
+        comparison_context = "\n\nCOMPANY COMPARISON DATA:\n"
+
+        for ticker in mentioned_symbols:
+
+            company_history = load_selected_stock_history(ticker)
+
+            if company_history.empty:
+                continue
+
+            closes = company_history["close"]
+
+            first_close = float(closes.iloc[0])
+            latest_close = float(closes.iloc[-1])
+
+            historical_return = (
+                (latest_close - first_close) / first_close * 100
+                if first_close else 0
+            )
+
+            average_close = float(closes.mean())
+
+            volatility = float(
+                company_history["daily_return"].std()
+            )
+
+            recent_return = (
+                (float(closes.iloc[-1]) / float(closes.iloc[-31]) - 1) * 100
+                if len(closes) >= 31 and float(closes.iloc[-31]) != 0
+                else 0
+            )
+
+            comparison_context += (
+                f"\nCompany: {ticker}\n"
+                f"Historical records: {len(company_history):,}\n"
+                f"First closing price: ${first_close:,.2f}\n"
+                f"Latest closing price: ${latest_close:,.2f}\n"
+                f"Historical price change: {historical_return:.2f}%\n"
+                f"Average closing price: ${average_close:,.2f}\n"
+                f"Daily return volatility: {volatility:.2f}%\n"
+                f"Recent 30-trading-record price change: {recent_return:.2f}%\n"
+            )
+
+        context += comparison_context
         
     if client is None:
 
@@ -668,10 +736,10 @@ def get_copilot_answer(question, company_name, symbol, df):
         )
 
         answer = response.choices[0].message.content or ""
-        answer = answer.replace("`", "$") 
+        answer = answer.replace("`", "")
         return answer
-    except Exception as exc:
 
+    except Exception as exc:
         return (
             "The AI request failed. The historical dashboard "
             "still works. Technical detail: "
