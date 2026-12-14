@@ -65,7 +65,7 @@ client = (
 )
 
 STOCKS_PATH = PROJECT_ROOT / "data" / "raw" / "sp500_stocks.csv"
-HF_DATASET_URL = "https://huggingface.co/datasets/sandhyasatish/sp500-stock-history/resolve/main/sp500_stocks.csv"
+HF_DATASET_URL = "https://huggingface.co/datasets/sandhyasatish/stock-market-copilot-data/resolve/main/sp500_stocks.csv"
 
 
 # =========================================================
@@ -94,10 +94,23 @@ def load_selected_stock_history(symbol):
 
         with st.spinner("Downloading historical stock dataset..."):
             try:
-                urllib.request.urlretrieve(
+                hf_token = st.secrets["HF_TOKEN"]
+
+                request = urllib.request.Request(
                     HF_DATASET_URL,
-                    STOCKS_PATH
+                    headers={
+                        "Authorization": f"Bearer {hf_token}"
+                    }
                 )
+
+                with urllib.request.urlopen(request) as response:
+                    with open(STOCKS_PATH, "wb") as output:
+                        while True:
+                            chunk = response.read(1024 * 1024)
+                            if not chunk:
+                                break
+                            output.write(chunk)
+
             except Exception as e:
                 raise RuntimeError(
                     f"Could not download historical dataset: {e}"
@@ -179,10 +192,23 @@ def load_all_company_summary():
 
         with st.spinner("Downloading historical stock dataset..."):
             try:
-                urllib.request.urlretrieve(
+                hf_token = st.secrets["HF_TOKEN"]
+
+                request = urllib.request.Request(
                     HF_DATASET_URL,
-                    STOCKS_PATH
+                    headers={
+                        "Authorization": f"Bearer {hf_token}"
+                    }
                 )
+
+                with urllib.request.urlopen(request) as response:
+                    with open(STOCKS_PATH, "wb") as output:
+                        while True:
+                            chunk = response.read(1024 * 1024)
+                            if not chunk:
+                                break
+                            output.write(chunk)
+
             except Exception as e:
                 raise RuntimeError(
                     f"Could not download historical dataset: {e}"
